@@ -10,8 +10,8 @@ tersimpan di HP:
 
 - **PlayStation** — simbol △ ○ ✕ □, L1/L2/R1/R2, analog sejajar, SHARE/OPTIONS.
 - **Xbox** — ABXY berwarna, LB/LT/RB/RT, analog offset khas Xbox.
-- **Fighting** — D-pad besar di kiri, tombol serangan 2×4 di kanan
-  (LP MP HP PPP / LK MK HK KKK), tanpa analog yang mengganggu.
+- **Fighting** — D-pad besar di kiri, tombol **1 2 / 3 4** besar di kanan
+  ala Tekken, L1/L2/R1/R2 di pojok atas, tanpa analog yang mengganggu.
 
 ## Android-nya gimana?
 
@@ -89,14 +89,14 @@ Semua layout diterjemahkan ke gamepad Xbox 360 yang sama:
 
 | PlayStation | Xbox | Fighting | Gamepad virtual | Keyboard cadangan |
 |---|---|---|---|---|
-| ✕ | A | LK | A | J |
-| ○ | B | MK | B | K |
-| □ | X | LP | X | U |
-| △ | Y | MP | Y | I |
-| L1 | LB | PPP | Left Bumper | Q |
-| R1 | RB | HP | Right Bumper | E |
-| L2 | LT | KKK | Left Trigger | 1 |
-| R2 | RT | HK | Right Trigger | 3 |
+| ✕ | A | 3 | A | J |
+| ○ | B | 4 | B | K |
+| □ | X | 1 | X | U |
+| △ | Y | 2 | Y | I |
+| L1 | LB | L1 | Left Bumper | Q |
+| R1 | RB | R1 | Right Bumper | E |
+| L2 | LT | L2 | Left Trigger | 1 |
+| R2 | RT | R2 | Right Trigger | 3 |
 | SHARE | Back | SELECT | Back | Tab |
 | OPTIONS | Start | START | Start | Enter |
 | L3 (ketuk analog kiri) | LS | — | Left Thumb | Shift |
@@ -105,7 +105,7 @@ Semua layout diterjemahkan ke gamepad Xbox 360 yang sama:
 | Analog kiri | Analog kiri | — | Left stick | W A S D |
 | Analog kanan | Analog kanan | — | Right stick | T F G H |
 
-Di Tekken, LP/MP/LK/MK setara tombol 1/2/3/4 (□/△/✕/○). Mode keyboard
+Di layout Fighting, tombol 1/2/3/4 setara □/△/✕/○. Mode keyboard
 cadangan hanya berguna buat game yang menerima keyboard; game yang hanya
 mau gamepad butuh mode gamepad virtual.
 

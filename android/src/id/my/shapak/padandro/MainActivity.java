@@ -314,6 +314,13 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Stik harus responsif sekali sentuh: matikan zoom (deteksi
+        // double-tap bikin sentuhan ditahan) dan long-press/seleksi teks.
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        webView.setLongClickable(false);
+        webView.setHapticFeedbackEnabled(false);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Phone Stick 🦊</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+      touch-action: none; -webkit-touch-callout: none; }
   html, body {
     margin: 0; padding: 0; height: 100%; overflow: hidden;
     background: radial-gradient(120% 140% at 50% 0%, #2a1145 0%, #12081f 55%, #0a0414 100%);
@@ -68,7 +69,7 @@
       linear-gradient(rgba(168,85,247,.35), rgba(168,85,247,.35)) center/100% 34% no-repeat,
       rgba(59,7,100,.55);
   }
-  .dpad .arrow { position: absolute; font-size: 18px; color: #e9d5ff; pointer-events: none; }
+  .dpad .arrow { position: absolute; font-size: 14px; color: #e9d5ff; pointer-events: none; }
   .dpad .arrow.on { color: #facc15; text-shadow: 0 0 10px #facc15; }
   .stick-base {
     border-radius: 50%; border: 2px dashed rgba(168,85,247,.8);
@@ -145,15 +146,15 @@ const LAYOUTS = {
   fighting: [
     {t:"btn", id:"back", label:"SELECT", cls:"small-btn", x:42, y:14, w:12, h:7},
     {t:"btn", id:"start", label:"START", cls:"small-btn", x:58, y:14, w:12, h:7},
-    {t:"dpad", x:20, y:56, s:44},
-    {t:"btn", id:"lp", label:"LP", sub:"1 · □", cls:"fight-btn", x:58, y:42, s:17},
-    {t:"btn", id:"mp", label:"MP", sub:"2 · △", cls:"fight-btn", x:71, y:42, s:17},
-    {t:"btn", id:"hp", label:"HP", cls:"fight-btn", x:84, y:42, s:17},
-    {t:"btn", id:"ppp", label:"PPP", cls:"fight-btn", x:95, y:42, s:14},
-    {t:"btn", id:"lk", label:"LK", sub:"3 · ✕", cls:"fight-btn", x:58, y:70, s:17},
-    {t:"btn", id:"mk", label:"MK", sub:"4 · ○", cls:"fight-btn", x:71, y:70, s:17},
-    {t:"btn", id:"hk", label:"HK", cls:"fight-btn", x:84, y:70, s:17},
-    {t:"btn", id:"kkk", label:"KKK", cls:"fight-btn", x:95, y:70, s:14},
+    {t:"btn", id:"l2", label:"L2", cls:"shoulder", x:11, y:16, w:17, h:9},
+    {t:"btn", id:"l1", label:"L1", cls:"shoulder", x:11, y:27, w:17, h:9},
+    {t:"btn", id:"r2", label:"R2", cls:"shoulder", x:89, y:16, w:17, h:9},
+    {t:"btn", id:"r1", label:"R1", cls:"shoulder", x:89, y:27, w:17, h:9},
+    {t:"dpad", x:19, y:57, s:40},
+    {t:"btn", id:"f1", label:"1", cls:"fight-btn", x:58, y:37, s:21},
+    {t:"btn", id:"f2", label:"2", cls:"fight-btn", x:79, y:37, s:21},
+    {t:"btn", id:"f3", label:"3", cls:"fight-btn", x:58, y:71, s:21},
+    {t:"btn", id:"f4", label:"4", cls:"fight-btn", x:79, y:71, s:21},
   ],
 };
 
@@ -165,20 +166,41 @@ let ws = null, sendTimer = null, pingTimer = null;
 
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
+let lastSentAt = 0;
 function sendNow() {
-  sendTimer = null;
+  if (sendTimer) { clearTimeout(sendTimer); sendTimer = null; }
+  lastSentAt = performance.now();
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({type:"state", layout, buttons, axes}));
   }
 }
+// Sumbu analog: kirim langsung, paling rapat tiap 8ms biar WiFi tidak banjir.
 function queueSend() {
-  if (!sendTimer) sendTimer = setTimeout(sendNow, 8);
+  const wait = 8 - (performance.now() - lastSentAt);
+  if (wait <= 0) { sendNow(); return; }
+  if (!sendTimer) sendTimer = setTimeout(sendNow, wait);
 }
+// Tombol: sekali sentuh langsung kekirim, tanpa nunggu. Lepasnya ditahan
+// minimal 60ms supaya ketukan secepat apa pun tetap sempat kebaca game
+// (game membaca stik per frame; ketukan yang terlalu singkat bisa lolos).
+const MIN_PRESS_MS = 60;
+let pressAt = {}, pressSeq = {};
 function setButton(id, pressed) {
-  if (!!buttons[id] === pressed) return;
-  buttons[id] = pressed;
-  if (pressed) buzz(8);
-  queueSend();
+  const seq = (pressSeq[id] = (pressSeq[id] || 0) + 1);
+  if (pressed) {
+    pressAt[id] = performance.now();
+    if (!buttons[id]) { buttons[id] = true; buzz(8); }
+    sendNow();
+    return;
+  }
+  const wait = MIN_PRESS_MS - (performance.now() - (pressAt[id] || 0));
+  if (wait > 0 && buttons[id]) {
+    setTimeout(() => {
+      if (pressSeq[id] === seq) { buttons[id] = false; sendNow(); }
+    }, wait);
+    return;
+  }
+  if (buttons[id]) { buttons[id] = false; sendNow(); }
 }
 
 function place(el, spec) {
@@ -187,7 +209,8 @@ function place(el, spec) {
   if (spec.s) { el.style.width = spec.s + "vmin"; el.style.height = spec.s + "vmin"; }
   if (spec.w) el.style.width = spec.w + "vmin";
   if (spec.h) el.style.height = spec.h + "vmin";
-  el.style.fontSize = Math.max(13, (spec.s || spec.h || 10) * 0.42) + "vmin";
+  el.style.fontSize = (spec.s ? spec.s * 0.27
+    : Math.max(2.4, (spec.h || 10) * 0.4)) + "vmin";
 }
 
 function bindButton(el, id) {
@@ -295,6 +318,7 @@ function buildStick(spec) {
 function render() {
   stage.innerHTML = "";
   buttons = {};
+  pressAt = {}; pressSeq = {};
   axes = {lx:0, ly:0, rx:0, ry:0, lt:0, rt:0};
   for (const spec of LAYOUTS[layout]) {
     if (spec.t === "dpad") { stage.appendChild(buildDpad(spec)); continue; }

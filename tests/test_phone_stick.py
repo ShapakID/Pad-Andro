@@ -213,12 +213,12 @@ class PhoneStickTest(unittest.TestCase):
     def test_layout_fighting(self):
         client = self.connect()
         client.send({"type": "state", "layout": "fighting",
-                     "buttons": {"lp": True, "mk": True, "hp": True,
-                                 "kkk": True, "dpad_left": True},
+                     "buttons": {"f1": True, "f4": True, "r1": True,
+                                 "l2": True, "dpad_left": True},
                      "axes": {}})
         self.wait_history()
         state = self.last()
-        # LP=square/X, MK=circle/B, HP=RB, KKK=LT.
+        # 1=square/X, 4=circle/B, R1=RB, L2=LT.
         for name in ("x", "b", "rb", "lt", "dpad_left"):
             self.assertTrue(state["buttons"][name], name)
         client.close()
@@ -238,9 +238,9 @@ class PhoneStickTest(unittest.TestCase):
         self.assertEqual(state["axes"]["lx"], 0)
         # Koneksi yang sama masih bisa kirim input layout baru.
         client.send({"type": "state", "layout": "fighting",
-                     "buttons": {"lk": True}, "axes": {}})
+                     "buttons": {"f3": True}, "axes": {}})
         self.wait_history(3)
-        self.assertTrue(self.last()["buttons"]["a"])  # LK = cross/A
+        self.assertTrue(self.last()["buttons"]["a"])  # 3 = cross/A
         client.close()
 
     def test_ping_pong(self):

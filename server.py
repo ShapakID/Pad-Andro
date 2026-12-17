@@ -48,10 +48,12 @@ LAYOUT_MAP = {
         "dpad_up": "dpad_up", "dpad_down": "dpad_down",
         "dpad_left": "dpad_left", "dpad_right": "dpad_right",
     },
-    # Fighting 2x4 ala arcade: baris atas pukulan, baris bawah tendangan.
-    # Di Tekken urutannya setara 1=LP(square) 2=MP(triangle) 3=LK(cross)
-    # 4=MK(circle); kolom ketiga/keempat jadi bahu dan trigger.
+    # Fighting ala Tekken: full 1 2 / 3 4 (1=square 2=triangle 3=cross
+    # 4=circle). Bahu/trigger disiapkan buat tombol samping kalau nanti
+    # dipasang; alias lama dipertahankan biar halaman versi lama tetap jalan.
     "fighting": {
+        "f1": "x", "f2": "y", "f3": "a", "f4": "b",
+        "l1": "lb", "r1": "rb", "l2": "lt", "r2": "rt",
         "lp": "x", "mp": "y", "hp": "rb", "ppp": "lb",
         "lk": "a", "mk": "b", "hk": "rt", "kkk": "lt",
         "back": "back", "start": "start",
@@ -400,6 +402,11 @@ def make_handler(server):
                 self.send_header("Sec-WebSocket-Accept", ws_accept_key(key))
                 self.end_headers()
                 self.close_connection = True
+                try:
+                    self.connection.setsockopt(
+                        socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                except OSError:
+                    pass
                 print(f"HP terhubung dari {self.client_address[0]}", flush=True)
                 ws_send(self.connection, json.dumps({
                     "type": "welcome", "mode": server.backend.name,
