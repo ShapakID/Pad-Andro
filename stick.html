@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Phone Stick 🦊</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(120% 140% at 50% 0%, #2a1145 0%, #12081f 55%, #0a0414 100%);
+    color: #f3e8ff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    overscroll-behavior: none; position: fixed; inset: 0;
+  }
+  #topbar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: linear-gradient(180deg, rgba(10,4,20,.85), rgba(10,4,20,0));
+  }
+  #topbar .logo { font-weight: 800; letter-spacing: .04em; color: #facc15; }
+  .layout-btn {
+    border: 1px solid #7e22ce; background: rgba(88,28,135,.45); color: #e9d5ff;
+    border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700;
+  }
+  .layout-btn.active { background: #a855f7; color: #fff; border-color: #facc15; }
+  #status { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #c4b5fd; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  #dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+  #fs-btn {
+    border: 1px solid #7e22ce; background: rgba(88,28,135,.45); color: #e9d5ff;
+    border-radius: 999px; padding: 6px 12px; font-size: 14px;
+  }
+  #rotate-hint {
+    display: none; position: absolute; z-index: 30; left: 50%; top: 52px;
+    transform: translateX(-50%); background: rgba(239,68,68,.9); color: #fff;
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    white-space: nowrap;
+  }
+  @media (orientation: portrait) { #rotate-hint { display: block; } }
+  #stage { position: absolute; inset: 0; }
+  .ctl {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 2px solid rgba(168,85,247,.75);
+    background: radial-gradient(circle at 35% 30%, rgba(168,85,247,.5), rgba(59,7,100,.75));
+    color: #fff; font-weight: 800; text-align: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .ctl.active {
+    background: radial-gradient(circle at 35% 30%, #facc15, #b45309);
+    border-color: #facc15; color: #1c0a00; transform: translate(-50%,-50%) scale(.94);
+  }
+  .ctl small { display: block; font-size: 10px; font-weight: 600; opacity: .8; }
+  .shoulder { border-radius: 16px; }
+  .small-btn { border-radius: 999px; font-size: 12px; }
+  .face-triangle { color: #4ade80; } .face-circle { color: #f87171; }
+  .face-cross { color: #93c5fd; } .face-square { color: #f9a8d4; }
+  .ctl.active[class*="face-"] { color: #1c0a00; }
+  .xbox-y { color: #facc15; } .xbox-b { color: #f87171; }
+  .xbox-a { color: #4ade80; } .xbox-x { color: #60a5fa; }
+  .ctl.active[class*="xbox-"] { color: #1c0a00; }
+  .fight-btn { border-radius: 22%; }
+  .dpad {
+    border-radius: 18%;
+    background:
+      linear-gradient(rgba(168,85,247,.35), rgba(168,85,247,.35)) center/34% 100% no-repeat,
+      linear-gradient(rgba(168,85,247,.35), rgba(168,85,247,.35)) center/100% 34% no-repeat,
+      rgba(59,7,100,.55);
+  }
+  .dpad .arrow { position: absolute; font-size: 18px; color: #e9d5ff; pointer-events: none; }
+  .dpad .arrow.on { color: #facc15; text-shadow: 0 0 10px #facc15; }
+  .stick-base {
+    border-radius: 50%; border: 2px dashed rgba(168,85,247,.8);
+    background: radial-gradient(circle, rgba(88,28,135,.35), rgba(20,5,40,.6));
+  }
+  .stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 46%; height: 46%;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c084fc, #6b21a8);
+    border: 2px solid #e9d5ff; box-shadow: 0 6px 16px rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: #fff; pointer-events: none;
+  }
+  #mode-label {
+    position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: #a78bfa; z-index: 20; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <span class="logo">🦊 STICK</span>
+  <button class="layout-btn" data-layout="ps">PlayStation</button>
+  <button class="layout-btn" data-layout="xbox">Xbox</button>
+  <button class="layout-btn" data-layout="fighting">Fighting</button>
+  <span id="status"><span id="dot"></span><span id="status-text">menyambung…</span><span id="latency"></span></span>
+  <button id="fs-btn" title="Layar penuh">⛶</button>
+</div>
+<div id="rotate-hint">Putar HP ke landscape biar enak 🦊</div>
+<div id="stage"></div>
+<div id="mode-label"></div>
+
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("token") || "";
+const stage = document.getElementById("stage");
+const dot = document.getElementById("dot");
+const statusText = document.getElementById("status-text");
+const latencyEl = document.getElementById("latency");
+const modeLabel = document.getElementById("mode-label");
+
+// Spesifikasi kontrol per layout. x/y dalam persen layar, s = ukuran vmin.
+const LAYOUTS = {
+  ps: [
+    {t:"btn", id:"l2", label:"L2", cls:"shoulder", x:11, y:16, w:17, h:9},
+    {t:"btn", id:"l1", label:"L1", cls:"shoulder", x:11, y:27, w:17, h:9},
+    {t:"btn", id:"r2", label:"R2", cls:"shoulder", x:89, y:16, w:17, h:9},
+    {t:"btn", id:"r1", label:"R1", cls:"shoulder", x:89, y:27, w:17, h:9},
+    {t:"btn", id:"share", label:"SHARE", cls:"small-btn", x:42, y:15, w:11, h:7},
+    {t:"btn", id:"options", label:"OPTIONS", cls:"small-btn", x:58, y:15, w:11, h:7},
+    {t:"dpad", x:15, y:52, s:30},
+    {t:"btn", id:"triangle", label:"△", cls:"face-triangle", x:86, y:40, s:15},
+    {t:"btn", id:"circle", label:"○", cls:"face-circle", x:94, y:54, s:15},
+    {t:"btn", id:"cross", label:"✕", cls:"face-cross", x:86, y:68, s:15},
+    {t:"btn", id:"square", label:"□", cls:"face-square", x:78, y:54, s:15},
+    {t:"stick", axis:"l", label:"L3", click:"l3", x:34, y:76, s:30},
+    {t:"stick", axis:"r", label:"R3", click:"r3", x:66, y:76, s:30},
+  ],
+  xbox: [
+    {t:"btn", id:"lt", label:"LT", cls:"shoulder", x:11, y:16, w:17, h:9},
+    {t:"btn", id:"lb", label:"LB", cls:"shoulder", x:11, y:27, w:17, h:9},
+    {t:"btn", id:"rt", label:"RT", cls:"shoulder", x:89, y:16, w:17, h:9},
+    {t:"btn", id:"rb", label:"RB", cls:"shoulder", x:89, y:27, w:17, h:9},
+    {t:"btn", id:"back", label:"⧉", cls:"small-btn", x:42, y:15, w:9, h:7},
+    {t:"btn", id:"start", label:"☰", cls:"small-btn", x:58, y:15, w:9, h:7},
+    {t:"stick", axis:"l", label:"LS", click:"ls", x:16, y:52, s:32},
+    {t:"dpad", x:36, y:78, s:26},
+    {t:"btn", id:"y", label:"Y", cls:"xbox-y", x:86, y:40, s:15},
+    {t:"btn", id:"b", label:"B", cls:"xbox-b", x:94, y:54, s:15},
+    {t:"btn", id:"a", label:"A", cls:"xbox-a", x:86, y:68, s:15},
+    {t:"btn", id:"x", label:"X", cls:"xbox-x", x:78, y:54, s:15},
+    {t:"stick", axis:"r", label:"RS", click:"rs", x:63, y:76, s:30},
+  ],
+  fighting: [
+    {t:"btn", id:"back", label:"SELECT", cls:"small-btn", x:42, y:14, w:12, h:7},
+    {t:"btn", id:"start", label:"START", cls:"small-btn", x:58, y:14, w:12, h:7},
+    {t:"dpad", x:20, y:56, s:44},
+    {t:"btn", id:"lp", label:"LP", sub:"1 · □", cls:"fight-btn", x:58, y:42, s:17},
+    {t:"btn", id:"mp", label:"MP", sub:"2 · △", cls:"fight-btn", x:71, y:42, s:17},
+    {t:"btn", id:"hp", label:"HP", cls:"fight-btn", x:84, y:42, s:17},
+    {t:"btn", id:"ppp", label:"PPP", cls:"fight-btn", x:95, y:42, s:14},
+    {t:"btn", id:"lk", label:"LK", sub:"3 · ✕", cls:"fight-btn", x:58, y:70, s:17},
+    {t:"btn", id:"mk", label:"MK", sub:"4 · ○", cls:"fight-btn", x:71, y:70, s:17},
+    {t:"btn", id:"hk", label:"HK", cls:"fight-btn", x:84, y:70, s:17},
+    {t:"btn", id:"kkk", label:"KKK", cls:"fight-btn", x:95, y:70, s:14},
+  ],
+};
+
+let layout = localStorage.getItem("phone-stick-layout") || "ps";
+if (!LAYOUTS[layout]) layout = "ps";
+let buttons = {};
+let axes = {lx:0, ly:0, rx:0, ry:0, lt:0, rt:0};
+let ws = null, sendTimer = null, pingTimer = null;
+
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+function sendNow() {
+  sendTimer = null;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({type:"state", layout, buttons, axes}));
+  }
+}
+function queueSend() {
+  if (!sendTimer) sendTimer = setTimeout(sendNow, 8);
+}
+function setButton(id, pressed) {
+  if (!!buttons[id] === pressed) return;
+  buttons[id] = pressed;
+  if (pressed) buzz(8);
+  queueSend();
+}
+
+function place(el, spec) {
+  el.style.left = spec.x + "%";
+  el.style.top = spec.y + "%";
+  if (spec.s) { el.style.width = spec.s + "vmin"; el.style.height = spec.s + "vmin"; }
+  if (spec.w) el.style.width = spec.w + "vmin";
+  if (spec.h) el.style.height = spec.h + "vmin";
+  el.style.fontSize = Math.max(13, (spec.s || spec.h || 10) * 0.42) + "vmin";
+}
+
+function bindButton(el, id) {
+  const on = e => { e.preventDefault(); el.setPointerCapture(e.pointerId);
+                      el.classList.add("active"); setButton(id, true); };
+  const off = e => { el.classList.remove("active"); setButton(id, false); };
+  el.addEventListener("pointerdown", on);
+  el.addEventListener("pointerup", off);
+  el.addEventListener("pointercancel", off);
+  el.addEventListener("lostpointercapture", off);
+}
+
+function buildDpad(spec) {
+  const el = document.createElement("div");
+  el.className = "ctl dpad";
+  place(el, spec);
+  const arrows = {};
+  [["dpad_up","▲","50%","8%"], ["dpad_down","▼","50%","92%"],
+   ["dpad_left","◀","8%","50%"], ["dpad_right","▶","92%","50%"]].forEach(([id, ch, l, t]) => {
+    const a = document.createElement("span");
+    a.className = "arrow"; a.textContent = ch;
+    a.style.left = l; a.style.top = t; a.style.transform = "translate(-50%,-50%)";
+    el.appendChild(a); arrows[id] = a;
+  });
+  let activePointer = null;
+  const update = e => {
+    const r = el.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const dead = 0.22;
+    const dirs = {
+      dpad_left: dx < -dead, dpad_right: dx > dead,
+      dpad_up: dy < -dead, dpad_down: dy > dead,
+    };
+    for (const [id, on] of Object.entries(dirs)) {
+      arrows[id].classList.toggle("on", on);
+      setButton(id, on);
+    }
+  };
+  const clear = () => {
+    activePointer = null;
+    for (const id of Object.keys(arrows)) {
+      arrows[id].classList.remove("on"); setButton(id, false);
+    }
+  };
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault(); activePointer = e.pointerId;
+    el.setPointerCapture(e.pointerId); buzz(8); update(e);
+  });
+  el.addEventListener("pointermove", e => { if (e.pointerId === activePointer) update(e); });
+  el.addEventListener("pointerup", clear);
+  el.addEventListener("pointercancel", clear);
+  el.addEventListener("lostpointercapture", clear);
+  return el;
+}
+
+function buildStick(spec) {
+  const el = document.createElement("div");
+  el.className = "ctl stick-base";
+  place(el, spec);
+  const knob = document.createElement("div");
+  knob.className = "stick-knob";
+  knob.textContent = spec.label;
+  el.appendChild(knob);
+  const ax = spec.axis + "x", ay = spec.axis + "y";
+  let activePointer = null, downAt = 0, moved = 0;
+  const DEADZONE = 0.12;
+  const update = e => {
+    const r = el.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const mag = Math.hypot(dx, dy);
+    if (mag > 1) { dx /= mag; dy /= mag; }
+    moved = Math.max(moved, Math.hypot(dx, dy));
+    knob.style.left = (50 + dx * 34) + "%";
+    knob.style.top = (50 + dy * 34) + "%";
+    const applyDead = v => Math.abs(v) < DEADZONE ? 0 :
+      Math.sign(v) * (Math.abs(v) - DEADZONE) / (1 - DEADZONE);
+    axes[ax] = applyDead(dx); axes[ay] = applyDead(dy);
+    queueSend();
+  };
+  const clear = () => {
+    // Ketuk cepat tanpa geser = klik analog (L3/R3).
+    if (activePointer !== null && moved < 0.25 && performance.now() - downAt < 250) {
+      setButton(spec.click, true);
+      setTimeout(() => setButton(spec.click, false), 90);
+    }
+    activePointer = null;
+    knob.style.left = "50%"; knob.style.top = "50%";
+    axes[ax] = 0; axes[ay] = 0;
+    queueSend();
+  };
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault(); activePointer = e.pointerId;
+    downAt = performance.now(); moved = 0;
+    el.setPointerCapture(e.pointerId); update(e);
+  });
+  el.addEventListener("pointermove", e => { if (e.pointerId === activePointer) update(e); });
+  el.addEventListener("pointerup", clear);
+  el.addEventListener("pointercancel", clear);
+  el.addEventListener("lostpointercapture", clear);
+  return el;
+}
+
+function render() {
+  stage.innerHTML = "";
+  buttons = {};
+  axes = {lx:0, ly:0, rx:0, ry:0, lt:0, rt:0};
+  for (const spec of LAYOUTS[layout]) {
+    if (spec.t === "dpad") { stage.appendChild(buildDpad(spec)); continue; }
+    if (spec.t === "stick") { stage.appendChild(buildStick(spec)); continue; }
+    const el = document.createElement("div");
+    el.className = "ctl " + (spec.cls || "");
+    el.innerHTML = "<span>" + spec.label +
+      (spec.sub ? "<small>" + spec.sub + "</small>" : "") + "</span>";
+    place(el, spec);
+    bindButton(el, spec.id);
+    stage.appendChild(el);
+  }
+  document.querySelectorAll(".layout-btn").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.layout === layout));
+}
+
+function switchLayout(next) {
+  if (!LAYOUTS[next] || next === layout) return;
+  layout = next;
+  localStorage.setItem("phone-stick-layout", layout);
+  render();
+  buzz(15);
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({type:"layout", layout}));
+    sendNow();
+  }
+}
+document.querySelectorAll(".layout-btn").forEach(btn =>
+  btn.addEventListener("click", () => switchLayout(btn.dataset.layout)));
+
+document.getElementById("fs-btn").addEventListener("click", async () => {
+  try {
+    await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock("landscape").catch(() => {});
+    }
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+  } catch (e) { /* browser menolak, stik tetap bisa dipakai */ }
+});
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(proto + "//" + location.host + "/ws?token=" +
+                     encodeURIComponent(token));
+  ws.onopen = () => {
+    dot.classList.add("on");
+    statusText.textContent = "terhubung";
+    ws.send(JSON.stringify({type:"layout", layout}));
+    sendNow();
+    clearInterval(pingTimer);
+    pingTimer = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({type:"ping", t: performance.now()}));
+      }
+    }, 2000);
+  };
+  ws.onmessage = e => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch (_) { return; }
+    if (msg.type === "welcome") modeLabel.textContent = "Mode laptop: " + msg.mode;
+    if (msg.type === "pong") {
+      latencyEl.textContent = "· " + Math.round(performance.now() - msg.t) + " ms";
+    }
+  };
+  ws.onclose = () => {
+    dot.classList.remove("on");
+    statusText.textContent = "terputus, menyambung lagi…";
+    latencyEl.textContent = "";
+    clearInterval(pingTimer);
+    setTimeout(connect, 1500);
+  };
+  ws.onerror = () => ws.close();
+}
+
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("gesturestart", e => e.preventDefault());
+render();
+connect();
+</script>
+</body>
+</html>
