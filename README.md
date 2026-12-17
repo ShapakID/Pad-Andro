@@ -15,16 +15,27 @@ tersimpan di HP:
 
 ## Android-nya gimana?
 
-Tidak ada APK dan tidak perlu install apa pun di HP. Stiknya adalah
-halaman web yang disajikan laptopmu sendiri: scan QR dari terminal
-laptop, halaman stik kebuka di Chrome HP, putar landscape, tekan ⛶.
-Pilihan layout tersimpan di HP. Kalau mau terasa seperti aplikasi,
-pakai menu Chrome **Tambahkan ke layar utama** setelah halamannya
-kebuka; ikonnya muncul di home screen dan membukanya full-screen.
-Catatan: alamat di QR memakai token acak yang berubah tiap penerima
-dijalankan, jadi ikon itu hanya jalan selama penerima yang sama masih
-hidup. Cara normalnya tetap scan QR tiap mau main. APK native dan
-Bluetooth adalah rencana versi berikutnya, bukan kebutuhan versi ini.
+Ada dua cara, stiknya sama:
+
+**Pakai APK Pad Andro (disarankan).** Install `PadAndro.apk` di HP:
+buka file-nya, kalau Android bertanya, izinkan **install dari sumber
+ini** buat aplikasi yang kamu pakai membuka file itu (file manager
+atau WhatsApp). Itu wajar buat APK di luar Play Store. APK ini
+ditandatangani kunci debug (debug-signed), jadi memang buat dipakai
+sendiri, bukan rilis Play Store. Buka aplikasinya, tekan **Scan QR**,
+izinkan kamera, arahkan ke QR di terminal laptop. Halaman stik
+langsung kebuka full-screen landscape dan layar tidak mati selama
+main. Tombol Back kembali ke layar awal. Alamat terakhir diingat buat
+sambung ulang cepat, tapi token berubah tiap penerima di laptop
+dijalankan ulang, jadi kalau sambung ulang gagal, scan QR yang baru.
+Tidak mau scan juga bisa: tempel alamatnya manual di layar awal.
+
+**Tanpa install apa pun.** Scan QR dari terminal laptop pakai kamera,
+halaman stik kebuka di Chrome HP, putar landscape, tekan ⛶.
+
+Source APK ada di folder `android/`, dibangun tanpa Gradle
+(`android/build.sh`, butuh JDK 17 + Android SDK). Bluetooth belum
+ada; WiFi dulu.
 
 ## Cara jalan di Windows
 
@@ -119,3 +130,5 @@ versi ini; WiFi dulu, Bluetooth menyusul kalau memang perlu.
   dan `qrcode` opsional).
 - `stick.html` — halaman stik yang dibuka HP.
 - `tests/test_phone_stick.py` — tes otomatis mode simulasi.
+- `PadAndro.apk` — aplikasi Android-nya (debug-signed).
+- `android/` — source APK dan `build.sh`-nya.

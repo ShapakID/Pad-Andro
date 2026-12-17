@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stik disajikan laptop lewat HTTP di jaringan lokal, jadi cleartext
+     memang dibutuhkan. Aplikasi ini tidak menghubungi internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

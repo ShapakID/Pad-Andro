@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon gamepad sederhana, digambar sendiri sebagai vektor. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#7C3AED"
+        android:pathData="M30,38 h48 a16,16 0 0 1 15.6,19.8 l-4.4,13.6 a9,9 0 0 1 -15.4,3.4 L66,67 H42 l-7.8,7.8 a9,9 0 0 1 -15.4,-3.4 L14.4,57.8 A16,16 0 0 1 30,38 z" />
+    <path android:fillColor="#FACC15"
+        android:pathData="M33,47 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 v-6 h6 z" />
+    <path android:fillColor="#EF4444"
+        android:pathData="M72,45 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#FACC15"
+        android:pathData="M82,56 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M62,58 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>
