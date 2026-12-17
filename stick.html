@@ -87,6 +87,12 @@
     position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
     font-size: 11px; color: #a78bfa; z-index: 20; white-space: nowrap;
   }
+  #version-badge {
+    position: absolute; bottom: 6px; right: 10px; z-index: 20;
+    font-size: 11px; font-weight: 700; color: #c4b5fd;
+    background: rgba(88,28,135,.45); border: 1px solid rgba(126,34,206,.7);
+    border-radius: 999px; padding: 2px 8px; pointer-events: none;
+  }
 </style>
 </head>
 <body>
@@ -101,9 +107,14 @@
 <div id="rotate-hint">Putar HP ke landscape biar enak 🦊</div>
 <div id="stage"></div>
 <div id="mode-label"></div>
+<div id="version-badge"></div>
 
 <script>
 "use strict";
+// Satu sumber kebenaran versi halaman stik. Samakan dengan
+// android:versionName di android/AndroidManifest.xml (dijaga tes).
+const APP_VERSION = "1.1";
+document.getElementById("version-badge").textContent = "v" + APP_VERSION;
 const token = new URLSearchParams(location.search).get("token") || "";
 const stage = document.getElementById("stage");
 const dot = document.getElementById("dot");
@@ -146,15 +157,15 @@ const LAYOUTS = {
   fighting: [
     {t:"btn", id:"back", label:"SELECT", cls:"small-btn", x:42, y:14, w:12, h:7},
     {t:"btn", id:"start", label:"START", cls:"small-btn", x:58, y:14, w:12, h:7},
-    {t:"btn", id:"l2", label:"L2", cls:"shoulder", x:11, y:16, w:17, h:9},
-    {t:"btn", id:"l1", label:"L1", cls:"shoulder", x:11, y:27, w:17, h:9},
-    {t:"btn", id:"r2", label:"R2", cls:"shoulder", x:89, y:16, w:17, h:9},
-    {t:"btn", id:"r1", label:"R1", cls:"shoulder", x:89, y:27, w:17, h:9},
     {t:"dpad", x:19, y:57, s:40},
-    {t:"btn", id:"f1", label:"1", cls:"fight-btn", x:58, y:37, s:21},
-    {t:"btn", id:"f2", label:"2", cls:"fight-btn", x:79, y:37, s:21},
-    {t:"btn", id:"f3", label:"3", cls:"fight-btn", x:58, y:71, s:21},
-    {t:"btn", id:"f4", label:"4", cls:"fight-btn", x:79, y:71, s:21},
+    {t:"btn", id:"f1", label:"1", cls:"fight-btn", x:47, y:37, s:21},
+    {t:"btn", id:"f2", label:"2", cls:"fight-btn", x:62, y:37, s:21},
+    {t:"btn", id:"l1", label:"L1", cls:"fight-btn", x:77, y:37, s:21},
+    {t:"btn", id:"r1", label:"R1", cls:"fight-btn", x:92, y:37, s:21},
+    {t:"btn", id:"f3", label:"3", cls:"fight-btn", x:47, y:71, s:21},
+    {t:"btn", id:"f4", label:"4", cls:"fight-btn", x:62, y:71, s:21},
+    {t:"btn", id:"l2", label:"L2", cls:"fight-btn", x:77, y:71, s:21},
+    {t:"btn", id:"r2", label:"R2", cls:"fight-btn", x:92, y:71, s:21},
   ],
 };
 
@@ -214,13 +225,41 @@ function place(el, spec) {
 }
 
 function bindButton(el, id) {
-  const on = e => { e.preventDefault(); el.setPointerCapture(e.pointerId);
-                      el.classList.add("active"); setButton(id, true); };
-  const off = e => { el.classList.remove("active"); setButton(id, false); };
-  el.addEventListener("pointerdown", on);
-  el.addEventListener("pointerup", off);
-  el.addEventListener("pointercancel", off);
-  el.addEventListener("lostpointercapture", off);
+  // Dengarkan touchstart DAN pointerdown, pakai yang datang duluan.
+  // Di sebagian WebView Android, pointerdown bisa ditahan untuk deteksi
+  // gesture/zoom sehingga tap singkat terasa harus ditekan lama;
+  // touchstart adalah event sentuh paling awal dan tidak ditahan.
+  // Kunci mode per tombol mencegah press/release dobel dari dua jalur.
+  let mode = null; // "touch" | "pointer"
+  const press = m => {
+    if (mode) return;
+    mode = m;
+    el.classList.add("active");
+    setButton(id, true);
+  };
+  const release = m => {
+    if (mode !== m) return;
+    mode = null;
+    el.classList.remove("active");
+    setButton(id, false);
+  };
+  el.addEventListener("touchstart", e => {
+    e.preventDefault();
+    press("touch");
+  }, {passive: false});
+  el.addEventListener("touchend", e => {
+    e.preventDefault();
+    release("touch");
+  }, {passive: false});
+  el.addEventListener("touchcancel", () => release("touch"));
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    press("pointer");
+  });
+  el.addEventListener("pointerup", () => release("pointer"));
+  el.addEventListener("pointercancel", () => release("pointer"));
+  el.addEventListener("lostpointercapture", () => release("pointer"));
 }
 
 function buildDpad(spec) {

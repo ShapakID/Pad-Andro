@@ -158,6 +158,21 @@ class PhoneStickTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("simulasi", json.loads(body)["mode"])
 
+    def test_versi_ui_sama_dengan_manifest(self):
+        # Penanda versi di stick.html harus sama dengan versionName
+        # Android, biar yang tampil di HP tidak bohong soal update.
+        import re
+        root = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(root, "stick.html")) as fh:
+            html = fh.read()
+        with open(os.path.join(root, "android", "AndroidManifest.xml")) as fh:
+            manifest = fh.read()
+        versi_html = re.search(r'APP_VERSION = "([^"]+)"', html).group(1)
+        versi_manifest = re.search(
+            r'android:versionName="([^"]+)"', manifest).group(1)
+        self.assertEqual(versi_html, versi_manifest)
+        self.assertIn('id="version-badge"', html)
+
     def test_hp_kedua_ditolak(self):
         first = self.connect()
         second = WsClient(self.port, TOKEN)
@@ -242,6 +257,34 @@ class PhoneStickTest(unittest.TestCase):
         self.wait_history(3)
         self.assertTrue(self.last()["buttons"]["a"])  # 3 = cross/A
         client.close()
+
+    def test_tap_sangat_singkat_press_dan_release_terkirim(self):
+        # Tap 20ms: press harus diterapkan server, lalu release juga,
+        # tanpa ditelan throttle/latch di jalur mana pun.
+        import time
+        client = self.connect()
+        mulai = time.monotonic()
+        client.send({"type": "state", "layout": "fighting",
+                     "buttons": {"f1": True}, "axes": {}})
+        time.sleep(0.02)
+        client.send({"type": "state", "layout": "fighting",
+                     "buttons": {}, "axes": {}})
+        self.wait_history(2)
+        self.assertTrue(self.backend.history[0]["buttons"]["x"])   # 1 = X
+        self.assertFalse(self.backend.history[1]["buttons"]["x"])
+        self.assertLess(time.monotonic() - mulai, 1.0)
+        client.close()
+
+    def test_halaman_dengar_touchstart_bukan_pointer_saja(self):
+        # Regresi tap harus ditekan lama di WebView: halaman wajib
+        # mendengar touchstart/touchend (event sentuh paling awal),
+        # bukan pointerdown saja.
+        root = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(root, "stick.html")) as fh:
+            html = fh.read()
+        for ev in ("touchstart", "touchend", "pointerdown"):
+            self.assertIn(ev, html)
+        self.assertIn("touch-action: none", html)
 
     def test_ping_pong(self):
         client = self.connect()

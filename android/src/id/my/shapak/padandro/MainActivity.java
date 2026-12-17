@@ -93,6 +93,16 @@ public class MainActivity extends Activity {
         judul.setGravity(Gravity.CENTER);
         root.addView(judul);
 
+        // Versi dibaca dari versionName manifest, satu sumber kebenaran,
+        // biar Shapak tahu app-nya beneran sudah ter-update atau belum.
+        TextView versi = new TextView(this);
+        versi.setText("v" + versiApp());
+        versi.setTextColor(Color.parseColor("#B8A9D9"));
+        versi.setTextSize(13);
+        versi.setGravity(Gravity.CENTER);
+        versi.setPadding(0, dp(4), 0, 0);
+        root.addView(versi);
+
         TextView sub = new TextView(this);
         sub.setText("HP jadi stik laptop. Nyalakan MULAI-STIK.bat di laptop, "
                 + "lalu scan QR yang muncul. HP dan laptop harus satu WiFi.");
@@ -158,6 +168,16 @@ public class MainActivity extends Activity {
         root.addView(sambungBtn);
 
         setContentView(root);
+    }
+
+    private String versiApp() {
+        try {
+            String v = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            return v != null ? v : "?";
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
+        }
     }
 
     private Button tombol(String teks, int latar, int warnaTeks) {
@@ -321,6 +341,15 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         webView.setLongClickable(false);
         webView.setHapticFeedbackEnabled(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // Sentuhan stik tidak boleh dicegat parent untuk gesture apa pun;
+        // tap secepat apa pun harus langsung sampai ke halaman.
+        webView.setOnTouchListener((v, e) -> {
+            if (v.getParent() != null) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+            }
+            return false; // tetap diteruskan ke WebView/halaman
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
