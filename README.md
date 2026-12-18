@@ -117,11 +117,18 @@ mau gamepad butuh mode gamepad virtual.
 ## Yang sudah dan belum terbukti
 
 Sudah dites otomatis di Linux dalam mode simulasi (`python -m unittest
-discover -s tests -v`, 9 tes): halaman stik tampil, token salah ditolak,
+discover -s tests -v`, 13 tes): halaman stik tampil, token salah ditolak,
 HP kedua ditolak, pemetaan ketiga layout benar termasuk D-pad diagonal
 dan analog, ganti layout tanpa putus koneksi dan input direset supaya
 tidak ada tombol nyangkut, ping/pong buat indikator latensi, dan pemetaan
-keyboard cadangan.
+keyboard cadangan, penanda versi UI sama dengan versi APK, dan mode
+atur custom UI (posisi/ukuran/transparansi tersimpan per layout).
+
+Catatan install APK: aplikasi ini ditandatangani kunci debug dan belum
+terdaftar sebagai developer terverifikasi, jadi toko bawaan tertentu
+(misalnya V-Appstore di vivo) bisa menolaknya. Kalau kena, install
+langsung dari Chrome lewat Penginstal Paket, lewat ADB dari laptop, atau
+pakai halaman stik dari QR tanpa APK.
 
 Belum terbukti sebelum dicoba di laptop Windows dan HP beneran:
 gamepad virtual dikenali game, rasa analog dan multi-touch di layar HP,
