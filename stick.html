@@ -87,6 +87,38 @@
     position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
     font-size: 11px; color: #a78bfa; z-index: 20; white-space: nowrap;
   }
+  #edit-btn {
+    border: 1px solid #7e22ce; background: rgba(88,28,135,.45); color: #e9d5ff;
+    border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700;
+  }
+  #edit-btn.active { background: #facc15; color: #1c0a00; border-color: #facc15; }
+  body.editing .ctl { outline: 2px dashed rgba(250,204,21,.65); outline-offset: 3px; }
+  body.editing .ctl.selected {
+    outline: 3px solid #facc15; outline-offset: 3px; z-index: 15;
+  }
+  #editbar {
+    display: none; position: absolute; z-index: 25; left: 50%; bottom: 26px;
+    transform: translateX(-50%); align-items: center; gap: 10px;
+    background: rgba(18,8,31,.92); border: 1px solid #7e22ce;
+    border-radius: 16px; padding: 8px 14px; font-size: 13px; color: #e9d5ff;
+    white-space: nowrap; max-width: 96vw; overflow-x: auto;
+  }
+  body.editing #editbar { display: flex; }
+  #editbar .sel-name { font-weight: 800; color: #facc15; min-width: 52px; }
+  #editbar label { display: flex; align-items: center; gap: 6px; }
+  #editbar input[type=range] { width: 110px; accent-color: #a855f7; }
+  #editbar button {
+    border: 1px solid #7e22ce; background: rgba(88,28,135,.55); color: #e9d5ff;
+    border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700;
+  }
+  #editbar #edit-done { background: #a855f7; color: #fff; border-color: #facc15; }
+  #edit-hint {
+    display: none; position: absolute; z-index: 25; left: 50%; top: 52px;
+    transform: translateX(-50%); background: rgba(18,8,31,.85); color: #facc15;
+    border: 1px solid rgba(250,204,21,.6); padding: 5px 14px;
+    border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  body.editing #edit-hint { display: block; }
   #version-badge {
     position: absolute; bottom: 6px; right: 10px; z-index: 20;
     font-size: 11px; font-weight: 700; color: #c4b5fd;
@@ -102,10 +134,19 @@
   <button class="layout-btn" data-layout="xbox">Xbox</button>
   <button class="layout-btn" data-layout="fighting">Fighting</button>
   <span id="status"><span id="dot"></span><span id="status-text">menyambung…</span><span id="latency"></span></span>
+  <button id="edit-btn" title="Atur posisi dan ukuran tombol">✎ Atur</button>
   <button id="fs-btn" title="Layar penuh">⛶</button>
 </div>
 <div id="rotate-hint">Putar HP ke landscape biar enak 🦊</div>
 <div id="stage"></div>
+<div id="edit-hint">Mode atur: seret buat pindah, cubit dua jari buat ubah ukuran</div>
+<div id="editbar">
+  <span class="sel-name" id="sel-name">Pilih tombol</span>
+  <label>Ukuran <input type="range" id="sel-size" min="50" max="180" value="100"></label>
+  <label>Transparan <input type="range" id="sel-opacity" min="30" max="100" value="100"></label>
+  <button id="edit-reset">Reset layout</button>
+  <button id="edit-done">Selesai</button>
+</div>
 <div id="mode-label"></div>
 <div id="version-badge"></div>
 
@@ -113,7 +154,7 @@
 "use strict";
 // Satu sumber kebenaran versi halaman stik. Samakan dengan
 // android:versionName di android/AndroidManifest.xml (dijaga tes).
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 document.getElementById("version-badge").textContent = "v" + APP_VERSION;
 const token = new URLSearchParams(location.search).get("token") || "";
 const stage = document.getElementById("stage");
@@ -169,6 +210,33 @@ const LAYOUTS = {
   ],
 };
 
+// Kustomisasi ala PPSSPP: posisi/ukuran/transparansi per kontrol per
+// layout, tersimpan di HP. Bentuk: {ps:{triangle:{x,y,scale,opacity}}}.
+const CUSTOM_KEY = "phone-stick-custom-v1";
+let custom = {};
+try { custom = JSON.parse(localStorage.getItem(CUSTOM_KEY)) || {}; } catch (_) {}
+let editMode = false;
+let selected = null; // {key, spec, el}
+function ctlKey(spec) {
+  if (spec.t === "dpad") return "dpad";
+  if (spec.t === "stick") return "stick-" + spec.axis;
+  return spec.id;
+}
+function ctlName(spec) {
+  if (spec.t === "dpad") return "D-pad";
+  if (spec.t === "stick") return "Analog " + spec.label;
+  return spec.label;
+}
+function customOf(spec) {
+  return (custom[layout] && custom[layout][ctlKey(spec)]) || {};
+}
+function saveCustom(spec, patch) {
+  if (!custom[layout]) custom[layout] = {};
+  const key = ctlKey(spec);
+  custom[layout][key] = Object.assign({}, custom[layout][key], patch);
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom)); } catch (_) {}
+}
+
 let layout = localStorage.getItem("phone-stick-layout") || "ps";
 if (!LAYOUTS[layout]) layout = "ps";
 let buttons = {};
@@ -215,13 +283,19 @@ function setButton(id, pressed) {
 }
 
 function place(el, spec) {
-  el.style.left = spec.x + "%";
-  el.style.top = spec.y + "%";
-  if (spec.s) { el.style.width = spec.s + "vmin"; el.style.height = spec.s + "vmin"; }
-  if (spec.w) el.style.width = spec.w + "vmin";
-  if (spec.h) el.style.height = spec.h + "vmin";
-  el.style.fontSize = (spec.s ? spec.s * 0.27
-    : Math.max(2.4, (spec.h || 10) * 0.4)) + "vmin";
+  const c = customOf(spec);
+  const scale = c.scale || 1;
+  el.style.left = (c.x !== undefined ? c.x : spec.x) + "%";
+  el.style.top = (c.y !== undefined ? c.y : spec.y) + "%";
+  if (spec.s) {
+    el.style.width = spec.s * scale + "vmin";
+    el.style.height = spec.s * scale + "vmin";
+  }
+  if (spec.w) el.style.width = spec.w * scale + "vmin";
+  if (spec.h) el.style.height = spec.h * scale + "vmin";
+  el.style.fontSize = (spec.s ? spec.s * scale * 0.27
+    : Math.max(2.4, (spec.h || 10) * scale * 0.4)) + "vmin";
+  el.style.opacity = c.opacity !== undefined ? c.opacity : "";
 }
 
 function bindButton(el, id) {
@@ -245,7 +319,7 @@ function bindButton(el, id) {
   };
   el.addEventListener("touchstart", e => {
     e.preventDefault();
-    press("touch");
+    if (!editMode) press("touch");
   }, {passive: false});
   el.addEventListener("touchend", e => {
     e.preventDefault();
@@ -254,6 +328,7 @@ function bindButton(el, id) {
   el.addEventListener("touchcancel", () => release("touch"));
   el.addEventListener("pointerdown", e => {
     e.preventDefault();
+    if (editMode) return;
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     press("pointer");
   });
@@ -296,7 +371,9 @@ function buildDpad(spec) {
     }
   };
   el.addEventListener("pointerdown", e => {
-    e.preventDefault(); activePointer = e.pointerId;
+    e.preventDefault();
+    if (editMode) return;
+    activePointer = e.pointerId;
     el.setPointerCapture(e.pointerId); buzz(8); update(e);
   });
   el.addEventListener("pointermove", e => { if (e.pointerId === activePointer) update(e); });
@@ -343,7 +420,9 @@ function buildStick(spec) {
     queueSend();
   };
   el.addEventListener("pointerdown", e => {
-    e.preventDefault(); activePointer = e.pointerId;
+    e.preventDefault();
+    if (editMode) return;
+    activePointer = e.pointerId;
     downAt = performance.now(); moved = 0;
     el.setPointerCapture(e.pointerId); update(e);
   });
@@ -354,20 +433,140 @@ function buildStick(spec) {
   return el;
 }
 
+const selName = document.getElementById("sel-name");
+const selSize = document.getElementById("sel-size");
+const selOpacity = document.getElementById("sel-opacity");
+
+function selectCtl(spec, el) {
+  document.querySelectorAll(".ctl.selected")
+    .forEach(n => n.classList.remove("selected"));
+  selected = {spec, el};
+  el.classList.add("selected");
+  selName.textContent = ctlName(spec);
+  const c = customOf(spec);
+  selSize.value = Math.round((c.scale || 1) * 100);
+  selOpacity.value = Math.round((c.opacity !== undefined ? c.opacity : 1) * 100);
+}
+
+// Seret buat pindah posisi, cubit dua jari buat ubah ukuran (ala PPSSPP).
+function makeEditable(el, spec) {
+  const pointers = new Map();
+  let start = null;
+  el.addEventListener("pointerdown", e => {
+    if (!editMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    selectCtl(spec, el);
+    pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const c = customOf(spec);
+    start = {
+      cx: c.x !== undefined ? c.x : spec.x,
+      cy: c.y !== undefined ? c.y : spec.y,
+      scale: c.scale || 1,
+      px: e.clientX, py: e.clientY,
+      dist: pointers.size === 2 ? pinchDist(pointers) : 0,
+    };
+  }, true);
+  el.addEventListener("pointermove", e => {
+    if (!editMode || !pointers.has(e.pointerId) || !start) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pointers.size === 2 && start.dist > 0) {
+      const scale = clampNum(start.scale * pinchDist(pointers) / start.dist, 0.5, 1.8);
+      saveCustom(spec, {scale});
+    } else if (pointers.size === 1) {
+      const x = clampNum(start.cx + (e.clientX - start.px) / innerWidth * 100, 2, 98);
+      const y = clampNum(start.cy + (e.clientY - start.py) / innerHeight * 100, 4, 96);
+      saveCustom(spec, {x, y});
+    }
+    place(el, spec);
+    const c = customOf(spec);
+    selSize.value = Math.round((c.scale || 1) * 100);
+  }, true);
+  const end = e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) start = null;
+    else if (pointers.size === 1) {
+      // Sisa satu jari setelah cubit: mulai seret dari posisi sekarang.
+      const c = customOf(spec);
+      const only = [...pointers.values()][0];
+      start = {
+        cx: c.x !== undefined ? c.x : spec.x,
+        cy: c.y !== undefined ? c.y : spec.y,
+        scale: c.scale || 1, px: only.x, py: only.y, dist: 0,
+      };
+    }
+  };
+  el.addEventListener("pointerup", end, true);
+  el.addEventListener("pointercancel", end, true);
+}
+function pinchDist(pointers) {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+selSize.addEventListener("input", () => {
+  if (!selected) return;
+  saveCustom(selected.spec, {scale: selSize.value / 100});
+  place(selected.el, selected.spec);
+});
+selOpacity.addEventListener("input", () => {
+  if (!selected) return;
+  saveCustom(selected.spec, {opacity: selOpacity.value / 100});
+  place(selected.el, selected.spec);
+});
+
+const editBtn = document.getElementById("edit-btn");
+function setEditMode(on) {
+  editMode = on;
+  document.body.classList.toggle("editing", on);
+  editBtn.classList.toggle("active", on);
+  // Masuk/keluar mode atur: lepas semua input biar tidak ada yang nyangkut.
+  buttons = {};
+  axes = {lx:0, ly:0, rx:0, ry:0, lt:0, rt:0};
+  sendNow();
+  if (!on) {
+    selected = null;
+    document.querySelectorAll(".ctl.selected")
+      .forEach(n => n.classList.remove("selected"));
+    selName.textContent = "Pilih tombol";
+  }
+  buzz(15);
+}
+editBtn.addEventListener("click", () => setEditMode(!editMode));
+document.getElementById("edit-done")
+  .addEventListener("click", () => setEditMode(false));
+document.getElementById("edit-reset").addEventListener("click", () => {
+  delete custom[layout];
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom)); } catch (_) {}
+  selected = null;
+  selName.textContent = "Pilih tombol";
+  render();
+  buzz(15);
+});
+
 function render() {
   stage.innerHTML = "";
   buttons = {};
   pressAt = {}; pressSeq = {};
   axes = {lx:0, ly:0, rx:0, ry:0, lt:0, rt:0};
   for (const spec of LAYOUTS[layout]) {
-    if (spec.t === "dpad") { stage.appendChild(buildDpad(spec)); continue; }
-    if (spec.t === "stick") { stage.appendChild(buildStick(spec)); continue; }
-    const el = document.createElement("div");
-    el.className = "ctl " + (spec.cls || "");
-    el.innerHTML = "<span>" + spec.label +
-      (spec.sub ? "<small>" + spec.sub + "</small>" : "") + "</span>";
-    place(el, spec);
-    bindButton(el, spec.id);
+    let el;
+    if (spec.t === "dpad") {
+      el = buildDpad(spec);
+    } else if (spec.t === "stick") {
+      el = buildStick(spec);
+    } else {
+      el = document.createElement("div");
+      el.className = "ctl " + (spec.cls || "");
+      el.innerHTML = "<span>" + spec.label +
+        (spec.sub ? "<small>" + spec.sub + "</small>" : "") + "</span>";
+      place(el, spec);
+      bindButton(el, spec.id);
+    }
+    makeEditable(el, spec);
     stage.appendChild(el);
   }
   document.querySelectorAll(".layout-btn").forEach(btn =>
@@ -378,6 +577,8 @@ function switchLayout(next) {
   if (!LAYOUTS[next] || next === layout) return;
   layout = next;
   localStorage.setItem("phone-stick-layout", layout);
+  selected = null;
+  selName.textContent = "Pilih tombol";
   render();
   buzz(15);
   if (ws && ws.readyState === WebSocket.OPEN) {

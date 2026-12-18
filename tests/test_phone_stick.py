@@ -173,6 +173,18 @@ class PhoneStickTest(unittest.TestCase):
         self.assertEqual(versi_html, versi_manifest)
         self.assertIn('id="version-badge"', html)
 
+    def test_mode_atur_custom_ui(self):
+        # Mode atur ala PPSSPP: tombol Atur, editbar, simpan kustomisasi
+        # per layout di localStorage, dan input game mati saat mengedit.
+        root = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(root, "stick.html")) as fh:
+            html = fh.read()
+        for marker in ('id="edit-btn"', 'id="editbar"', 'id="sel-size"',
+                       'id="sel-opacity"', 'id="edit-reset"',
+                       "phone-stick-custom-v1", "makeEditable",
+                       "if (!editMode) press", "if (editMode) return"):
+            self.assertIn(marker, html)
+
     def test_hp_kedua_ditolak(self):
         first = self.connect()
         second = WsClient(self.port, TOKEN)

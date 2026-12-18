@@ -10,8 +10,13 @@ tersimpan di HP:
 
 - **PlayStation** — simbol △ ○ ✕ □, L1/L2/R1/R2, analog sejajar, SHARE/OPTIONS.
 - **Xbox** — ABXY berwarna, LB/LT/RB/RT, analog offset khas Xbox.
-- **Fighting** — D-pad besar di kiri, tombol **1 2 / 3 4** besar di kanan
-  ala Tekken, L1/L2/R1/R2 di pojok atas, tanpa analog yang mengganggu.
+- **Fighting** — D-pad besar di kiri, grid 8 tombol sejajar di kanan
+  ala Tekken (1 2 L1 R1 / 3 4 L2 R2), tanpa analog yang mengganggu.
+
+Tampilan bisa diatur sendiri ala PPSSPP: tekan **✎ Atur** di bar atas,
+seret tombol/D-pad/analog buat pindah posisi, cubit dua jari atau pakai
+slider buat mengubah ukuran dan transparansi per tombol. Hasilnya
+tersimpan di HP per layout; **Reset layout** mengembalikan bawaan.
 
 ## Android-nya gimana?
 
